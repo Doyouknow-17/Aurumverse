@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aurumverse - Task Reminder & Class Discussion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'aurum-bg': '#FFFDF7',
+                        'aurum-gold': '#D4AF37',
+                        'aurum-yellow': '#F1C40F',
+                        'aurum-coral': '#FF6B6B',
+                        'aurum-mint': '#2ECC71',
+                    },
+                    fontFamily: {
+                        heading: ['Fredoka', 'sans-serif'],
+                        body: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #FFFDF7; }
+        h1, h2, h3, h4, .font-heading { font-family: 'Fredoka', sans-serif; }
+        .gold-gradient { background: linear-gradient(135deg, #F1C40F 0%, #D4AF37 100%); }
+        .gold-glow { box-shadow: 0 10px 25px -5px rgba(212, 175, 55, 0.4); }
+        
+        /* Animasi Babi Emas Loading */
+        @keyframes bounce-rotate {
+            0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+            50% { transform: translateY(-15px) rotate(5deg) scale(1.1); }
+        }
+        .golden-pig-anim {
+            animation: bounce-rotate 1.2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <div id="loading-screen" class="fixed inset-0 bg-amber-50/95 backdrop-blur-md z-[100] flex flex-col items-center justify-center p-6 text-center transition-opacity duration-500">
+        <div class="relative mb-6">
+            <div class="w-28 h-28 gold-gradient rounded-full flex items-center justify-center border-4 border-amber-200 gold-glow golden-pig-anim">
+                <i class="fa-solid fa-piggy-bank text-white text-5xl drop-shadow"></i>
+            </div>
+            <i class="fa-solid fa-sparkles text-yellow-400 text-2xl absolute -top-2 -right-2 animate-ping"></i>
+        </div>
+
+        <h2 class="font-heading text-2xl font-bold text-slate-800 mb-2">Memuat Aurumverse...</h2>
+
+        <div class="max-w-md bg-white p-4 rounded-2xl shadow-sm border border-amber-200 min-h-[90px] flex items-center justify-center">
+            <p id="loading-quote-text" class="text-xs sm:text-sm font-medium text-amber-900 italic transition-all duration-300">
+                "Future is gold"
+            </p>
+        </div>
+    </div>
+
+    <div id="login-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-[24px] p-6 sm:p-8 max-w-md w-full shadow-2xl border-2 border-amber-200">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-amber-100 rounded-full text-aurum-gold text-3xl mb-3">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800 font-heading">Login Aurumverse</h2>
+                <p class="text-xs text-slate-500 mt-1">Pilih nama akun dan masukkan password Anda</p>
+            </div>
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Siswa / Absen</label>
+                    <select id="login-student-select" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-aurum-gold text-sm" required>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+                    <input type="password" id="login-password" placeholder="Contoh: X-H/01" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-aurum-gold text-sm" required>
+                </div>
+                <p id="login-error" class="text-xs text-aurum-coral hidden font-medium text-center">Password salah! Silakan coba lagi.</p>
+                <button type="submit" class="w-full bg-aurum-gold hover:bg-amber-600 text-white font-heading font-bold py-3 rounded-xl transition gold-glow">
+                    Masuk ke Kelas
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="edit-profile-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-[24px] p-6 sm:p-8 max-w-md w-full shadow-2xl border-2 border-amber-200">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-slate-800 font-heading">Edit Profil Saya</h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveProfileChanges(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="edit-name" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-aurum-gold text-sm" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Password Baru</label>
+                    <input type="password" id="edit-password" placeholder="Masukkan password baru" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-aurum-gold text-sm" required>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeEditModal()" class="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs">Batal</button>
+                    <button type="submit" class="w-1/2 bg-aurum-gold hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-xs gold-glow">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <header class="gold-gradient text-white shadow-lg rounded-b-[2rem] p-6 mb-8 relative overflow-hidden">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 relative z-10">
+            <div class="text-center md:text-left">
+                <div class="flex items-center justify-center md:justify-start gap-2 mb-1">
+                    <i class="fa-solid fa-crown text-3xl text-yellow-200 animate-bounce"></i>
+                    <h1 class="text-3xl md:text-5xl font-bold tracking-wide drop-shadow font-heading">Aurumverse</h1>
+                </div>
+                <p class="text-yellow-100 font-semibold tracking-wider text-xs md:text-sm uppercase bg-white/20 px-3 py-1 rounded-full inline-block">
+                    "Aurumverse: future is gold"
+                </p>
+            </div>
+
+            <div class="flex items-center gap-4 bg-white/20 backdrop-blur-md px-5 py-3 rounded-2xl border border-white/30">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-coins text-yellow-300 text-2xl"></i>
+                    <div>
+                        <span class="block text-[10px] text-yellow-100 uppercase tracking-wider">Koin Emas</span>
+                        <span id="user-points" class="font-heading text-xl font-bold">0</span>
+                    </div>
+                </div>
+                <div class="h-8 w-[1px] bg-white/30"></div>
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-fire text-orange-400 text-2xl"></i>
+                    <div>
+                        <span class="block text-[10px] text-yellow-100 uppercase tracking-wider">Streak</span>
+                        <span id="user-streak" class="font-heading text-xl font-bold">0 Hari</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-4xl mx-auto mt-6 bg-white/10 backdrop-blur-sm rounded-xl p-3 text-center border border-white/20">
+            <p id="quote-text" class="italic text-xs md:text-sm font-medium text-yellow-50">Loading quote...</p>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 flex-grow w-full grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+        
+        <section class="space-y-6">
+            <div class="bg-white p-6 rounded-[20px] shadow-sm border-2 border-amber-100 text-center relative">
+                <div class="relative w-28 h-28 mx-auto mb-3">
+                    <img id="avatar-img" src="https://api.dicebear.com/7.x/bottts/svg?seed=Default" alt="Avatar" class="w-full h-full rounded-full bg-amber-50 p-2 border-2 border-aurum-gold">
+                    <button onclick="randomizeAvatar()" title="Acak Avatar" class="absolute bottom-0 right-0 bg-aurum-gold text-white p-2 rounded-full shadow hover:bg-amber-600 transition">
+                        <i class="fa-solid fa-dice text-sm"></i>
+                    </button>
+                </div>
+                <h3 id="current-user-name" class="font-heading text-xl font-bold text-slate-800">Siswa Aurumverse</h3>
+                <p id="current-user-absen" class="text-xs text-slate-500 mb-3">Absen --</p>
+                
+                <div class="flex justify-center gap-2 mb-4">
+                    <button onclick="openEditModal()" class="text-xs bg-amber-100 text-amber-800 font-bold px-3 py-1.5 rounded-lg hover:bg-amber-200 transition flex items-center gap-1">
+                        <i class="fa-solid fa-pen-to-square"></i> Edit Akun
+                    </button>
+                    <button onclick="switchAccount()" class="text-xs bg-slate-100 text-slate-600 font-bold px-3 py-1.5 rounded-lg hover:bg-slate-200 transition flex items-center gap-1">
+                        <i class="fa-solid fa-right-from-bracket"></i> Ganti Siswa
+                    </button>
+                </div>
+
+                <div class="bg-amber-50 p-3 rounded-xl border border-amber-200">
+                    <p class="text-xs text-amber-800 font-semibold mb-1">Status Tugas Kelas</p>
+                    <div class="w-full bg-amber-200 rounded-full h-2.5 mb-1">
+                        <div id="class-progress-bar" class="bg-aurum-gold h-2.5 rounded-full" style="width: 0%"></div>
+                    </div>
+                    <span id="class-progress-text" class="text-[11px] text-amber-700 font-medium">0% Tugas Kelas Selesai</span>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-[20px] shadow-sm border-2 border-amber-100">
+                <h3 class="font-heading text-lg font-bold mb-4 flex items-center gap-2 text-slate-800">
+                    <i class="fa-solid fa-trophy text-aurum-gold"></i> Peringkat Kelas (Top 5)
+                </h3>
+                <div id="leaderboard-list" class="space-y-2 text-xs">
+                </div>
+            </div>
+        </section>
+
+        <section class="lg:col-span-2 space-y-6">
+            
+            <div class="bg-gradient-to-r from-red-500 to-aurum-coral text-white p-5 rounded-[20px] shadow-md flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div>
+                    <span class="text-[10px] uppercase tracking-wider font-semibold bg-white/20 px-2 py-0.5 rounded">Deadline Terdekat</span>
+                    <h4 id="nearest-task-title" class="font-heading text-base sm:text-lg font-bold mt-1">Belum ada tugas aktif</h4>
+                </div>
+                <div class="text-center sm:text-right">
+                    <div id="countdown-timer" class="font-heading text-xl sm:text-2xl font-bold tracking-widest bg-white/20 px-4 py-2 rounded-xl">
+                        -- : -- : --
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-[20px] shadow-sm border-2 border-amber-100">
+                <h3 class="font-heading text-lg font-bold mb-4 text-slate-800">Tambah Tugas Baru</h3>
+                <form id="add-task-form" onsubmit="addTask(event)" class="space-y-4">
+                    <div>
+                        <input type="text" id="task-title" placeholder="Judul Tugas Mata Pelajaran..." required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-aurum-gold text-sm">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <input type="datetime-local" id="task-deadline" required class="px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-aurum-gold text-sm text-slate-600">
+                        <select id="task-priority" class="px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-aurum-gold text-sm text-slate-600">
+                            <option value="Tinggi">Prioritas: Tinggi (Emas)</option>
+                            <option value="Sedang">Prioritas: Sedang (Kuning)</option>
+                            <option value="Rendah">Prioritas: Rendah (Abu-abu)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-aurum-gold hover:bg-amber-600 text-white font-heading font-bold py-3 rounded-xl transition gold-glow text-sm">
+                        + Publikasikan Tugas
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-white p-6 rounded-[20px] shadow-sm border-2 border-amber-100">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-heading text-lg font-bold text-slate-800">Daftar Tugas & Diskusi Kelas</h3>
+                    <span id="task-count-badge" class="text-xs bg-amber-100 text-aurum-gold font-bold px-3 py-1 rounded-full">0 Tugas</span>
+                </div>
+                
+                <div id="task-list" class="space-y-4">
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 py-6 text-center text-xs mt-auto">
+        <p class="font-heading text-amber-400 font-bold text-sm mb-1">Aurumverse</p>
+        <p>"Aurumverse: future is gold" &copy; 2026. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Data 39 Siswa
+        const rawStudentList = [
+            "Aldan Pramudita Rosyadi", "Alex Sugiarto", "Anabelle Yelina Rusli", "Archard Darrel Baptista",
+            "Bernice Alicia Raya Payangan", "Cheryl Liberthy Siganna", "Christine Nathalie Wachyudi", "Darryl Joshua Arnanto",
+            "Daryan Lambert", "Elvira Marloanto", "Febrian Damar Sudiharto", "Felix Louis Xavier H",
+            "Felycia Alexandry", "Gafriel Owen Rudyanto", "Gilang Nirwasita Pandu Wibowo", "Giorgio Chandra Wijaya",
+            "Jason Orlando Margono", "Jasslyn Kezia Sugiarto", "Javier Jeconiah Hebber", "Johanes Kurniawan Wibawa",
+            "Kaemitha Feliescha Chendicqya", "Karen Elysia Widoro", "Keisha Olivia Putri", "Kelly",
+            "Keren Filadelfia Pabulang", "Liv Susilo", "Maureen Rochelle Gunawan", "Mebberly Priscilla Kosim",
+            "Michael Lois Eliezer Tinambunan", "Mikhaya Callista Anugrah", "Owen Arifin Lukman", "Priscilla Keysha Terisno",
+            "Rafael Maiken Wistaraditya", "Rayhan Cristanuel Hartoyo", "Ruvivaldo Theodorus Charlohank", "Sarkaroza Feodora Situmorang",
+            "Steven Maynard Daniel", "Venita Augustine Linoh", "Vincentius Januarisa R.S"
+        ];
+
+        let studentsData = JSON.parse(localStorage.getItem('aurum_students')) || rawStudentList.map((name, index) => {
+            const absen = String(index + 1).padStart(2, '0');
+            return {
+                id: index + 1,
+                absenNum: index + 1,
+                name: name,
+                password: `X-H/${absen}`,
+                points: 0,
+                streak: 0,
+                avatarSeed: name.replace(/\s+/g, '')
+            };
+        });
+
+        function saveStudentsData() {
+            localStorage.setItem('aurum_students', JSON.stringify(studentsData));
+        }
+
+        // Database Quotes Motivasi
+        const quotes = [
+            { text: "Education is the most powerful weapon which you can use to change the world.", author: "Nelson Mandela" },
+            { text: "Live as if you were to die tomorrow. Learn as if you were to live forever.", author: "Mahatma Gandhi" },
+            { text: "An investment in knowledge pays the best interest.", author: "Benjamin Franklin" },
+            { text: "The future belongs to those who believe in the beauty of their dreams.", author: "Eleanor Roosevelt" },
+            { text: "Learning never exhausts the mind.", author: "Leonardo da Vinci" },
+            { text: "Gantungkan cita-citamu setinggi langit! Jika engkau jatuh, engkau akan jatuh di antara bintang-bintang.", author: "Ir. Soekarno" },
+            { text: "Jangan setengah hati menjadi guru, karena anak didik telah membuka sepenuh hatinya.", author: "Ki Hadjar Dewantara" },
+            { text: "Hanya ada satu negara yang pantas menjadi negaraku. Ia tumbuh dengan perbuatan dan perbuatan itu adalah usahaku.", author: "Mohammad Hatta" },
+            { text: "Kulit boleh berbeda, keyakinan boleh berbeda, tapi kita punya tujuan yang sama untuk bangsa ini melalui ilmu.", author: "BJ Habibie" },
+            { text: "Banyak hal yang bisa menjatuhkanmu. Tapi satu-satunya hal yang benar-benar dapat menjatuhkanmu adalah sikapmu sendiri.", author: "RA Kartini" },
+            { text: "Homines dum docent discunt. (Manusia belajar saat mereka mengajar)", author: "Seneca" },
+            { text: "Docendo discimus. (Dengan mengajar, kita belajar)", author: "Seneca" },
+            { text: "Non scholae sed vitae discimus. (Kita belajar bukan untuk sekolah, melainkan untuk hidup)", author: "Seneca" },
+            { text: "Repetitio est mater studiorum. (Pengulangan adalah ibu dari segala pembelajaran)", author: "Pepatah Latin" },
+            { text: "Scientia potentia est. (Pengetahuan adalah kekuatan)", author: "Sir Francis Bacon" }
+        ];
+
+        let currentStudent = null;
+        let tasks = JSON.parse(localStorage.getItem('aurum_tasks')) || [];
+        let quoteInterval = null;
+
+        // Fungsi Memulai Loading Babi Emas dengan Quotes Berganti Tiap 2.5 Detik
+        function triggerLoadingScreen(durationMs = 3000, callback = null) {
+            const loadingScreen = document.getElementById('loading-screen');
+            const loadingQuoteText = document.getElementById('loading-quote-text');
+            
+            loadingScreen.classList.remove('hidden', 'opacity-0');
+            
+            // Putar kata motivasi secara acak setiap 2500ms (2.5 detik)
+            function updateLoadingQuote() {
+                const randomQ = quotes[Math.floor(Math.random() * quotes.length)];
+                loadingQuoteText.innerText = `"${randomQ.text}" — ${randomQ.author}`;
+            }
+
+            updateLoadingQuote(); // Tampilkan awal
+            clearInterval(quoteInterval);
+            quoteInterval = setInterval(updateLoadingQuote, 2500);
+
+            // Sembunyikan loading setelah durasi selesai
+            setTimeout(() => {
+                clearInterval(quoteInterval);
+                loadingScreen.classList.add('opacity-0');
+                setTimeout(() => {
+                    loadingScreen.classList.add('hidden');
+                    if (callback) callback();
+                }, 500);
+            }, durationMs);
+        }
+
+        function initLoginDropdown() {
+            const selectEl = document.getElementById('login-student-select');
+            selectEl.innerHTML = '';
+            studentsData.forEach(student => {
+                const opt = document.createElement('option');
+                opt.value = student.id;
+                const paddedAbsen = String(student.absenNum).padStart(2, '0');
+                opt.innerText = `Absen ${paddedAbsen} - ${student.name}`;
+                selectEl.appendChild(opt);
+            });
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const studentId = parseInt(document.getElementById('login-student-select').value);
+            const passwordInput = document.getElementById('login-password').value.trim();
+            const errorEl = document.getElementById('login-error');
+
+            const student = studentsData.find(s => s.id === studentId);
+            if (student && student.password === passwordInput) {
+                currentStudent = student;
+                localStorage.setItem('aurum_current_user', student.id);
+                document.getElementById('login-modal').classList.add('hidden');
+                errorEl.classList.add('hidden');
+                document.getElementById('login-password').value = '';
+
+                // Jalankan efek loading Babi Emas saat login
+                triggerLoadingScreen(2500, () => {
+                    updateUI();
+                });
+            } else {
+                errorEl.classList.remove('hidden');
+            }
+        }
+
+        function switchAccount() {
+            document.getElementById('login-modal').classList.remove('hidden');
+            initLoginDropdown();
+        }
+
+        function openEditModal() {
+            if (!currentStudent) return;
+            document.getElementById('edit-name').value = currentStudent.name;
+            document.getElementById('edit-password').value = currentStudent.password;
+            document.getElementById('edit-profile-modal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-profile-modal').classList.add('hidden');
+        }
+
+        function saveProfileChanges(event) {
+            event.preventDefault();
+            const newName = document.getElementById('edit-name').value.trim();
+            const newPassword = document.getElementById('edit-password').value.trim();
+
+            if (currentStudent && newName && newPassword) {
+                currentStudent.name = newName;
+                currentStudent.password = newPassword;
+                saveStudentsData();
+                closeEditModal();
+                updateUI();
+                alert('Profil berhasil diperbarui!');
+            }
+        }
+
+        function updateUI() {
+            if (!currentStudent) return;
+
+            const paddedAbsen = String(currentStudent.absenNum).padStart(2, '0');
+            document.getElementById('current-user-name').innerText = currentStudent.name;
+            document.getElementById('current-user-absen').innerText = `Absen ${paddedAbsen} | Pass: ${currentStudent.password}`;
+            document.getElementById('user-points').innerText = currentStudent.points;
+            document.getElementById('user-streak').innerText = `${currentStudent.streak} Hari`;
+            document.getElementById('avatar-img').src = `https://api.dicebear.com/7.x/bottts/svg?seed=${currentStudent.avatarSeed}`;
+
+            renderTaskList();
+            renderLeaderboard();
+            updateClassProgress();
+        }
+
+        function randomizeAvatar() {
+            if (!currentStudent) return;
+            currentStudent.avatarSeed = Math.random().toString(36).substring(7);
+            saveStudentsData();
+            document.getElementById('avatar-img').src = `https://api.dicebear.com/7.x/bottts/svg?seed=${currentStudent.avatarSeed}`;
+        }
+
+        function addTask(event) {
+            event.preventDefault();
+            const title = document.getElementById('task-title').value;
+            const deadline = document.getElementById('task-deadline').value;
+            const priority = document.getElementById('task-priority').value;
+
+            const newTask = {
+                id: Date.now(),
+                title: title,
+                deadline: deadline,
+                priority: priority,
+                completedBy: [],
+                comments: []
+            };
+
+            tasks.unshift(newTask);
+            saveTasks();
+
+            // Jalankan animasi loading Babi Emas singkat saat menambah tugas
+            triggerLoadingScreen(2000, () => {
+                renderTaskList();
+                document.getElementById('add-task-form').reset();
+            });
+        }
+
+        function saveTasks() {
+            localStorage.setItem('aurum_tasks', JSON.stringify(tasks));
+        }
+
+        function completeTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task && !task.completedBy.includes(currentStudent.id)) {
+                task.completedBy.push(currentStudent.id);
+                currentStudent.points += 20;
+                currentStudent.streak += 1;
+                
+                saveTasks();
+                saveStudentsData();
+
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                updateUI();
+            }
+        }
+
+        function toggleDiscussion(taskId) {
+            const discEl = document.getElementById(`discussion-${taskId}`);
+            if (discEl) {
+                discEl.classList.toggle('hidden');
+            }
+        }
+
+        function addComment(event, taskId) {
+            event.preventDefault();
+            const inputEl = document.getElementById(`comment-input-${taskId}`);
+            const text = inputEl.value.trim();
+
+            if (!text || !currentStudent) return;
+
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                if (!task.comments) task.comments = [];
+                task.comments.push({
+                    id: Date.now(),
+                    authorName: currentStudent.name,
+                    authorSeed: currentStudent.avatarSeed,
+                    text: text,
+                    time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                });
+
+                saveTasks();
+                renderTaskList();
+                toggleDiscussion(taskId);
+            }
+        }
+
+        function handleMentionInput(event, taskId) {
+            const val = event.target.value;
+            const dropdown = document.getElementById(`mention-dropdown-${taskId}`);
+            const cursorPosition = event.target.selectionStart;
+            const lastAt = val.lastIndexOf('@', cursorPosition - 1);
+
+            if (lastAt !== -1 && (lastAt === 0 || val[lastAt - 1] === ' ')) {
+                const query = val.substring(lastAt + 1, cursorPosition).toLowerCase();
+                const matches = studentsData.filter(s => s.name.toLowerCase().includes(query));
+
+                if (matches.length > 0) {
+                    dropdown.innerHTML = '';
+                    matches.slice(0, 5).forEach(s => {
+                        const item = document.createElement('div');
+                        item.className = 'p-2 hover:bg-amber-100 cursor-pointer text-xs font-semibold flex items-center gap-2';
+                        item.innerHTML = `<i class="fa-solid fa-at text-aurum-gold"></i> ${s.name}`;
+                        item.onclick = () => {
+                            const before = val.substring(0, lastAt);
+                            const after = val.substring(cursorPosition);
+                            event.target.value = `${before}@${s.name} ${after}`;
+                            dropdown.classList.add('hidden');
+                            event.target.focus();
+                        };
+                        dropdown.appendChild(item);
+                    });
+                    dropdown.classList.remove('hidden');
+                    return;
+                }
+            }
+            dropdown.classList.add('hidden');
+        }
+
+        function formatMentionText(text) {
+            return text.replace(/@([a-zA-Z0-9\s.]+)/g, (match) => {
+                return `<span class="bg-amber-200 text-amber-900 font-bold px-1 py-0.5 rounded">${match}</span>`;
+            });
+        }
+
+        function renderTaskList() {
+            const taskListEl = document.getElementById('task-list');
+            const badgeEl = document.getElementById('task-count-badge');
+            taskListEl.innerHTML = '';
+
+            badgeEl.innerText = `${tasks.length} Tugas`;
+
+            if (tasks.length === 0) {
+                taskListEl.innerHTML = `
+                    <div class="text-center py-8 text-slate-400">
+                        <i class="fa-solid fa-folder-open text-4xl mb-2"></i>
+                        <p class="text-sm font-medium">Belum ada tugas kelas saat ini.</p>
+                    </div>
+                `;
+                document.getElementById('nearest-task-title').innerText = "Belum ada tugas aktif";
+                document.getElementById('countdown-timer').innerText = "-- : -- : --";
+                return;
+            }
+
+            tasks.forEach(task => {
+                const isCompleted = task.completedBy.includes(currentStudent.id);
+                const priorityBadge = task.priority === 'Tinggi' 
+                    ? 'bg-red-100 text-aurum-coral' 
+                    : (task.priority === 'Sedang' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500');
+
+                const dateFormatted = new Date(task.deadline).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+                const commentsCount = task.comments ? task.comments.length : 0;
+
+                const item = document.createElement('div');
+                item.className = `p-4 rounded-2xl border ${isCompleted ? 'bg-emerald-50/50 border-aurum-mint' : 'bg-slate-50 border-slate-200'} transition`;
+                
+                let commentsHTML = '';
+                if (task.comments && task.comments.length > 0) {
+                    task.comments.forEach(c => {
+                        commentsHTML += `
+                            <div class="flex items-start gap-2 bg-white p-2.5 rounded-xl border border-slate-100 text-xs">
+                                <img src="https://api.dicebear.com/7.x/bottts/svg?seed=${c.authorSeed}" class="w-6 h-6 rounded-full bg-amber-50">
+                                <div class="flex-grow">
+                                    <div class="flex justify-between items-center mb-0.5">
+                                        <span class="font-bold text-slate-800">${c.authorName}</span>
+                                        <span class="text-[10px] text-slate-400">${c.time}</span>
+                                    </div>
+                                    <p class="text-slate-600">${formatMentionText(c.text)}</p>
+                                </div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    commentsHTML = `<p class="text-xs text-slate-400 italic text-center py-2">Belum ada komentar. Mulai diskusi dengan mengetik @Nama</p>`;
+                }
+
+                item.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 text-[10px] font-bold rounded ${priorityBadge}">${task.priority}</span>
+                                <h4 class="font-bold text-slate-800 text-sm ${isCompleted ? 'line-through text-slate-500' : ''}">${task.title}</h4>
+                            </div>
+                            <p class="text-xs text-slate-500"><i class="fa-regular fa-clock mr-1"></i> Tenggat: ${dateFormatted}</p>
+                        </div>
+                        <div>
+                            ${isCompleted 
+                                ? `<span class="text-aurum-mint font-bold text-xs flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> Selesai (+20 Poin)</span>`
+                                : `<button onclick="completeTask(${task.id})" class="bg-aurum-mint hover:bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1 transition">
+                                    <i class="fa-solid fa-check"></i> Selesai
+                                   </button>`
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-3 border-t border-slate-200/60 flex items-center justify-between">
+                        <button onclick="toggleDiscussion(${task.id})" class="text-xs text-aurum-gold font-bold hover:underline flex items-center gap-1">
+                            <i class="fa-regular fa-comments"></i> Diskusi & Mention (${commentsCount})
+                        </button>
+                        <span class="text-[11px] text-slate-400">${task.completedBy.length} Siswa Selesai</span>
+                    </div>
+
+                    <div id="discussion-${task.id}" class="hidden mt-3 space-y-3 bg-slate-100/70 p-3 rounded-xl">
+                        <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                            ${commentsHTML}
+                        </div>
+                        
+                        <div class="relative">
+                            <form onsubmit="addComment(event, ${task.id})" class="flex gap-2">
+                                <input type="text" id="comment-input-${task.id}" oninput="handleMentionInput(event, ${task.id})" placeholder="Tulis komentar... ketik @ untuk mention teman" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-aurum-gold text-xs" required autocomplete="off">
+                                <button type="submit" class="bg-aurum-gold text-white font-bold px-3 py-2 rounded-xl text-xs hover:bg-amber-600 transition">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                </button>
+                            </form>
+                            <div id="mention-dropdown-${task.id}" class="absolute bottom-full mb-1 left-0 w-full bg-white border border-slate-200 rounded-xl shadow-lg hidden z-20 max-h-36 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                `;
+                taskListEl.appendChild(item);
+            });
+
+            const activeTasks = tasks.filter(t => new Date(t.deadline) > new Date());
+            if (activeTasks.length > 0) {
+                activeTasks.sort((a,b) => new Date(a.deadline) - new Date(b.deadline));
+                document.getElementById('nearest-task-title').innerText = activeTasks[0].title;
+            } else {
+                document.getElementById('nearest-task-title').innerText = "Semua tugas telah melewati deadline";
+            }
+        }
+
+        function renderLeaderboard() {
+            const listEl = document.getElementById('leaderboard-list');
+            listEl.innerHTML = '';
+            
+            const sorted = [...studentsData].sort((a, b) => b.points - a.points).slice(0, 5);
+            sorted.forEach((student, index) => {
+                const isSelf = currentStudent && student.id === currentStudent.id;
+                listEl.innerHTML += `
+                    <div class="flex items-center justify-between p-2 rounded-lg ${isSelf ? 'bg-amber-100/70 font-bold' : 'bg-slate-50'}">
+                        <div class="flex items-center gap-2 truncate">
+                            <span class="font-bold text-aurum-gold">#${index + 1}</span>
+                            <span class="truncate">${student.name}</span>
+                        </div>
+                        <span class="text-[11px] font-bold bg-white text-amber-800 px-2 py-0.5 rounded border border-amber-200">${student.points} Poin</span>
+                    </div>
+                `;
+            });
+        }
+
+        function updateClassProgress() {
+            if (tasks.length === 0) {
+                document.getElementById('class-progress-bar').style.width = `0%`;
+                document.getElementById('class-progress-text').innerText = `0% Tugas Kelas Selesai`;
+                return;
+            }
+            let totalPossibleCompletions = tasks.length * studentsData.length;
+            let totalActualCompletions = tasks.reduce((acc, t) => acc + t.completedBy.length, 0);
+            let percentage = Math.round((totalActualCompletions / totalPossibleCompletions) * 100);
+
+            document.getElementById('class-progress-bar').style.width = `${percentage}%`;
+            document.getElementById('class-progress-text').innerText = `${percentage}% Total Tugas Kelas Selesai`;
+        }
+
+        function displayRandomQuote() {
+            const randomIndex = Math.floor(Math.random() * quotes.length);
+            const selectedQuote = quotes[randomIndex];
+            document.getElementById('quote-text').innerText = `"${selectedQuote.text}" — ${selectedQuote.author}`;
+        }
+
+        window.onload = function() {
+            saveStudentsData();
+            initLoginDropdown();
+            displayRandomQuote();
+
+            // Mulai Layar Loading saat Aplikasi Pertama Dibuka
+            triggerLoadingScreen(3000, () => {
+                const savedUserId = localStorage.getItem('aurum_current_user');
+                if (savedUserId) {
+                    const student = studentsData.find(s => s.id === parseInt(savedUserId));
+                    if (student) {
+                        currentStudent = student;
+                        document.getElementById('login-modal').classList.add('hidden');
+                        updateUI();
+                    }
+                }
+            });
+        };
+    </script>
+</body>
+</html>
